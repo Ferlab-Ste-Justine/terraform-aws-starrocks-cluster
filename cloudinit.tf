@@ -135,6 +135,7 @@ module "fe_fluent_bit_cloudinit" {
 
   install_dependencies = true
   package_manager      = "dnf"
+  fluentbit_rpm_url    = var.fluent_bit.rpm_url
   fluentbit = {
     inputs = {
       systemd_services = [{ tag = "starrocks-fe-service", service = "starrocks.service" }]
@@ -161,6 +162,7 @@ module "cn_fluent_bit_cloudinit" {
 
   install_dependencies = true
   package_manager      = "dnf"
+  fluentbit_rpm_url    = var.fluent_bit.rpm_url
   fluentbit = {
     inputs = {
       systemd_services = [{ tag = "starrocks-cn-service", service = "starrocks.service" }]

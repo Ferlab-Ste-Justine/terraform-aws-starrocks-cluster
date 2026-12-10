@@ -158,6 +158,7 @@ variable "fluent_bit" {
   description = "Ship the StarRocks service journal and log files of every node to an OpenSearch domain over SigV4."
   type = object({
     enabled = bool
+    rpm_url = optional(string, "")
     opensearch = optional(object({
       host        = string
       port        = optional(number, 443)

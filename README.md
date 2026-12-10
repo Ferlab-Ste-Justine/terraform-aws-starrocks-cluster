@@ -77,6 +77,7 @@ module "starrocks" {
 
   fluent_bit = {
     enabled = true
+    rpm_url = "https://starrocks-binaries.dev.qlin.aws.sante.quebec/fluent-bit/fluent-bit-4.1.1-1.aarch64.rpm"
     opensearch = {
       host  = "vpc-qlin-logs-xxxx.ca-central-1.es.amazonaws.com"
       index = "qlin-starrocks-logs"
@@ -89,7 +90,10 @@ module "starrocks" {
 (`fe.log`, `fe.warn.log`, `fe.audit.log`) or CN (`cn.INFO`, `cn.WARNING`) log files to the domain,
 signed with the node's instance role, into one index per day (`<index>-YYYY.MM.DD`). The node role
 needs `es:ESHttpPost`/`es:ESHttpPut` on the domain and a fine-grained access mapping on that index
-pattern. Adding or changing it only reaches a node on reprovision (bump its `generation`).
+pattern. The nodes have no public egress, so `rpm_url` must point the aarch64 rpm served from the
+internal binaries site (never a public dnf repository: an unreachable repository breaks every dnf
+call of the boot, StarRocks dependencies included). Adding or changing it only reaches a node on
+reprovision (bump its `generation`).
 
 ## Per-node declarative config
 
