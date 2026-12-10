@@ -131,7 +131,7 @@ module "cn_security_reverse_proxy_cloudinit" {
 }
 
 module "fe_fluent_bit_cloudinit" {
-  source = "git::https://github.com/Ferlab-Ste-Justine/terraform-cloudinit-templates.git//fluent-bit?ref=feature/fluent-bit-direct-opensearch-support"
+  source = "git::https://github.com/Ferlab-Ste-Justine/terraform-cloudinit-templates.git//fluent-bit?ref=v0.60.0"
 
   install_dependencies = true
   package_manager      = "dnf"
@@ -158,7 +158,7 @@ module "fe_fluent_bit_cloudinit" {
 }
 
 module "cn_fluent_bit_cloudinit" {
-  source = "git::https://github.com/Ferlab-Ste-Justine/terraform-cloudinit-templates.git//fluent-bit?ref=feature/fluent-bit-direct-opensearch-support"
+  source = "git::https://github.com/Ferlab-Ste-Justine/terraform-cloudinit-templates.git//fluent-bit?ref=v0.60.0"
 
   install_dependencies = true
   package_manager      = "dnf"
