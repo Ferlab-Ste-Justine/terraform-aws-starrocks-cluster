@@ -130,6 +130,57 @@ module "cn_security_reverse_proxy_cloudinit" {
   }
 }
 
+module "fe_fluent_bit_cloudinit" {
+  source = "git::https://github.com/Ferlab-Ste-Justine/terraform-cloudinit-templates.git//fluent-bit?ref=feature/fluent-bit-direct-opensearch-support"
+
+  install_dependencies = true
+  package_manager      = "dnf"
+  fluentbit = {
+    inputs = {
+      systemd_services = [{ tag = "starrocks-fe-service", service = "starrocks.service" }]
+      log_files = [
+        { tag = "starrocks-fe-log", path = "/opt/starrocks/fe/log/fe.log", read_from_head = true },
+        { tag = "starrocks-fe-warn-log", path = "/opt/starrocks/fe/log/fe.warn.log", read_from_head = true },
+        { tag = "starrocks-fe-audit-log", path = "/opt/starrocks/fe/log/fe.audit.log", read_from_head = true },
+      ]
+    }
+    outputs = {
+      opensearch = {
+        host        = var.fluent_bit.opensearch.host
+        port        = var.fluent_bit.opensearch.port
+        index       = var.fluent_bit.opensearch.index
+        daily_index = var.fluent_bit.opensearch.daily_index
+        auth        = { aws = { region = var.region } }
+      }
+    }
+  }
+}
+
+module "cn_fluent_bit_cloudinit" {
+  source = "git::https://github.com/Ferlab-Ste-Justine/terraform-cloudinit-templates.git//fluent-bit?ref=feature/fluent-bit-direct-opensearch-support"
+
+  install_dependencies = true
+  package_manager      = "dnf"
+  fluentbit = {
+    inputs = {
+      systemd_services = [{ tag = "starrocks-cn-service", service = "starrocks.service" }]
+      log_files = [
+        { tag = "starrocks-cn-info-log", path = "/opt/starrocks/cn/log/cn.INFO", read_from_head = true },
+        { tag = "starrocks-cn-warning-log", path = "/opt/starrocks/cn/log/cn.WARNING", read_from_head = true },
+      ]
+    }
+    outputs = {
+      opensearch = {
+        host        = var.fluent_bit.opensearch.host
+        port        = var.fluent_bit.opensearch.port
+        index       = var.fluent_bit.opensearch.index
+        daily_index = var.fluent_bit.opensearch.daily_index
+        auth        = { aws = { region = var.region } }
+      }
+    }
+  }
+}
+
 data "cloudinit_config" "fe" {
   for_each = local.fe_nodes
 
@@ -161,6 +212,14 @@ data "cloudinit_config" "fe" {
     content_type = "text/cloud-config"
     content      = module.fe_cloudinit[each.key].configuration
   }
+
+  dynamic "part" {
+    for_each = var.fluent_bit.enabled ? [module.fe_fluent_bit_cloudinit.configuration] : []
+    content {
+      content_type = "text/cloud-config"
+      content      = part.value
+    }
+  }
 }
 
 data "cloudinit_config" "cn" {
@@ -185,5 +244,13 @@ data "cloudinit_config" "cn" {
   part {
     content_type = "text/cloud-config"
     content      = module.cn_cloudinit[each.key].configuration
+  }
+
+  dynamic "part" {
+    for_each = var.fluent_bit.enabled ? [module.cn_fluent_bit_cloudinit.configuration] : []
+    content {
+      content_type = "text/cloud-config"
+      content      = part.value
+    }
   }
 }

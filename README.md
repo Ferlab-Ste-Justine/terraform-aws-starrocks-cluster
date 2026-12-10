@@ -74,8 +74,22 @@ module "starrocks" {
     sync_username = "rangerusersync"
     sync_password = data.aws_secretsmanager_secret_version.ranger_sync.secret_string
   }
+
+  fluent_bit = {
+    enabled = true
+    opensearch = {
+      host  = "vpc-qlin-logs-xxxx.ca-central-1.es.amazonaws.com"
+      index = "qlin-starrocks-logs"
+    }
+  }
 }
 ```
+
+`fluent_bit.enabled` installs fluent-bit on every node and ships the `starrocks.service` journal plus the FE
+(`fe.log`, `fe.warn.log`, `fe.audit.log`) or CN (`cn.INFO`, `cn.WARNING`) log files to the domain,
+signed with the node's instance role, into one index per day (`<index>-YYYY.MM.DD`). The node role
+needs `es:ESHttpPost`/`es:ESHttpPut` on the domain and a fine-grained access mapping on that index
+pattern. Adding or changing it only reaches a node on reprovision (bump its `generation`).
 
 ## Per-node declarative config
 

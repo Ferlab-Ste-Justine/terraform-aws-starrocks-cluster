@@ -125,11 +125,11 @@ variable "compute_nodes" {
 
 variable "security_reverse_proxy" {
   description = "Security reverse proxy for select paths on 8030/8040 ports. Currently used only to expose metrics over tls without the other endpoints"
-  type        = object({
+  type = object({
     expose_metrics = bool
     port           = optional(number, 10030)
   })
-  default     = {
+  default = {
     expose_metrics = false
     port           = 10030
   }
@@ -152,4 +152,20 @@ variable "ranger" {
     sync_password = string
     ca_cert       = optional(string, "")
   })
+}
+
+variable "fluent_bit" {
+  description = "Ship the StarRocks service journal and log files of every node to an OpenSearch domain over SigV4."
+  type = object({
+    enabled = bool
+    opensearch = optional(object({
+      host        = string
+      port        = optional(number, 443)
+      index       = string
+      daily_index = optional(bool, true)
+    }), { host = "", index = "" })
+  })
+  default = {
+    enabled = false
+  }
 }
