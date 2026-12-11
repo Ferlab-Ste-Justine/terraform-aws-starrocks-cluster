@@ -57,6 +57,16 @@ variable "fe_meta_volume_ids" {
   type        = map(string)
 }
 
+variable "fe_logs_volume_ids" {
+  description = "EBS volume ids for the FE logs disks, keyed by frontend node id."
+  type        = map(string)
+}
+
+variable "cn_logs_volume_ids" {
+  description = "EBS volume ids for the CN logs disks, keyed by compute node id."
+  type        = map(string)
+}
+
 variable "ssl" {
   description = "TLS server material used by the FE for its secure query endpoint."
   type = object({

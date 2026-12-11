@@ -131,11 +131,12 @@ module "cn_security_reverse_proxy_cloudinit" {
 }
 
 module "fe_fluent_bit_cloudinit" {
-  source = "git::https://github.com/Ferlab-Ste-Justine/terraform-cloudinit-templates.git//fluent-bit?ref=v0.62.0"
+  source = "git::https://github.com/Ferlab-Ste-Justine/terraform-cloudinit-templates.git//fluent-bit?ref=v0.64.0"
 
   install_dependencies = true
   package_manager      = "dnf"
   fluentbit_rpm_url    = var.fluent_bit.rpm_url
+  state_dir            = "/opt/starrocks/fe/log/fluent-bit"
   fluentbit = {
     inputs = {
       systemd_services = [{ tag = "starrocks-fe-service", service = "starrocks.service" }]
@@ -158,11 +159,12 @@ module "fe_fluent_bit_cloudinit" {
 }
 
 module "cn_fluent_bit_cloudinit" {
-  source = "git::https://github.com/Ferlab-Ste-Justine/terraform-cloudinit-templates.git//fluent-bit?ref=v0.62.0"
+  source = "git::https://github.com/Ferlab-Ste-Justine/terraform-cloudinit-templates.git//fluent-bit?ref=v0.64.0"
 
   install_dependencies = true
   package_manager      = "dnf"
   fluentbit_rpm_url    = var.fluent_bit.rpm_url
+  state_dir            = "/opt/starrocks/be/log/fluent-bit"
   fluentbit = {
     inputs = {
       systemd_services = [{ tag = "starrocks-cn-service", service = "starrocks.service" }]
@@ -191,7 +193,7 @@ data "cloudinit_config" "fe" {
 
   part {
     content_type = "text/cloud-config"
-    content      = module.fe_meta_volume[each.key].configuration
+    content      = module.fe_data_volumes[each.key].configuration
   }
 
   dynamic "part" {
@@ -233,6 +235,11 @@ data "cloudinit_config" "cn" {
   part {
     content_type = "text/cloud-config"
     content      = local.cn_instance_store_mount
+  }
+
+  part {
+    content_type = "text/cloud-config"
+    content      = module.cn_data_volumes[each.key].configuration
   }
 
   dynamic "part" {

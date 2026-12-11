@@ -1,15 +1,15 @@
 # terraform-aws-starrocks
 
 Compute layer of a StarRocks cluster on AWS EC2: frontend (FE) and compute (CN) nodes,
-their network interfaces, FE metadata volume attachments, FE target-group registrations and
-per-node cloud-init. The module composes the shared cloud-init template
+their network interfaces, FE metadata and per-node logs volume attachments, FE target-group
+registrations and per-node cloud-init. The module composes the shared cloud-init template
 `terraform-cloudinit-templates//starrocks` and renders one independent config per node.
 
 The persistent and shared resources live in the caller and are passed in by identifier: the
 security group, IAM instance profile, key pair, NLB target group, shared-data S3 bucket, FE
-metadata EBS volumes, TLS server material and the Secrets Manager secrets. This is the same
-split the libvirt platforms use (volumes, networking and security groups declared by the
-orchestration, connected to the compute module by id).
+metadata and logs EBS volumes, TLS server material and the Secrets Manager secrets. This is
+the same split the libvirt platforms use (volumes, networking and security groups declared by
+the orchestration, connected to the compute module by id).
 
 ## Usage
 
@@ -34,6 +34,8 @@ module "starrocks" {
   key_pair_name        = aws_key_pair.starrocks.key_name
   target_group_arn     = aws_lb_target_group.fe_query.arn
   fe_meta_volume_ids   = { for k, v in aws_ebs_volume.fe_meta : k => v.id }
+  fe_logs_volume_ids   = { for k, v in aws_ebs_volume.fe_logs : k => v.id }
+  cn_logs_volume_ids   = { for k, v in aws_ebs_volume.cn_logs : k => v.id }
 
   ssl = {
     cert              = tls_locally_signed_cert.starrocks_ssl_server.cert_pem
@@ -95,6 +97,13 @@ internal binaries site (never a public dnf repository: an unreachable repository
 call of the boot, StarRocks dependencies included). Adding or changing it only reaches a node on
 reprovision (bump its `generation`).
 
+Every node mounts its logs EBS volume (`fe_logs_volume_ids` / `cn_logs_volume_ids`) directly on the
+StarRocks log directory (`/opt/starrocks/fe/log` or `/opt/starrocks/be/log`), the same way the FE
+mounts its metadata volume: resolved by NVMe serial, never reformatted once it carries a filesystem.
+The local log history therefore survives a reprovision, and fluent-bit keeps its tail and journal
+positions on that volume (`<log dir>/fluent-bit`) so a reprovisioned node resumes where it left
+instead of replaying every file. StarRocks keeps the directory bounded by its own rotation.
+
 ## Per-node declarative config
 
 Each node is one entry in `frontends` / `compute_nodes`, keyed by node id (`fe-1`, `cn-2`, ...).
@@ -109,8 +118,8 @@ is what enables a one-node-at-a-time rollout:
   the node's user_data (mount logic, boot guard, config) — those are masked by
   `ignore_changes = [user_data]`, so a version-less `release` edit alone would not recreate anything.
 - Move the leader: set `leader = true` on the target FE (exactly one FE must be leader).
-- Resize a node: edit its `instance_type` (or `root_gb` / `mem_limit`). FE metadata volume size
-  (`meta_gb`) is owned by the caller.
+- Resize a node: edit its `instance_type` (or `root_gb` / `mem_limit`). The metadata and logs
+  volume sizes are owned by the caller.
 
 `release` left unset falls back to `starrocks.default_release`.
 
