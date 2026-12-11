@@ -167,8 +167,8 @@ module "cn_fluent_bit_cloudinit" {
     inputs = {
       systemd_services = [{ tag = "starrocks-cn-service", service = "starrocks.service" }]
       log_files = [
-        { tag = "starrocks-cn-info-log", path = "/opt/starrocks/cn/log/cn.INFO", read_from_head = true },
-        { tag = "starrocks-cn-warning-log", path = "/opt/starrocks/cn/log/cn.WARNING", read_from_head = true },
+        { tag = "starrocks-cn-info-log", path = "/opt/starrocks/be/log/cn.INFO.log.*", read_from_head = true },
+        { tag = "starrocks-cn-warning-log", path = "/opt/starrocks/be/log/cn.WARNING.log.*", read_from_head = true },
       ]
     }
     outputs = {
