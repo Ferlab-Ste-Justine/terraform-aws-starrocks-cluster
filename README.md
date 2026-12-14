@@ -100,9 +100,10 @@ reprovision (bump its `generation`).
 Every node mounts its logs EBS volume (`fe_logs_volume_ids` / `cn_logs_volume_ids`) directly on the
 StarRocks log directory (`/opt/starrocks/fe/log` or `/opt/starrocks/be/log`), the same way the FE
 mounts its metadata volume: resolved by NVMe serial, never reformatted once it carries a filesystem.
-The local log history therefore survives a reprovision, and fluent-bit keeps its tail and journal
-positions on that volume (`<log dir>/fluent-bit`) so a reprovisioned node resumes where it left
-instead of replaying every file. StarRocks keeps the directory bounded by its own rotation.
+The local log history therefore survives a reprovision, and fluent-bit keeps its tail positions on
+that volume (`<log dir>/fluent-bit`) so a reprovisioned node resumes where it left instead of
+replaying every file. Its journal cursor stays on the root volume with the journal it points to.
+StarRocks keeps the directory bounded by its own rotation.
 
 ## Per-node declarative config
 

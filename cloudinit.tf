@@ -131,12 +131,12 @@ module "cn_security_reverse_proxy_cloudinit" {
 }
 
 module "fe_fluent_bit_cloudinit" {
-  source = "git::https://github.com/Ferlab-Ste-Justine/terraform-cloudinit-templates.git//fluent-bit?ref=v0.64.0"
+  source = "git::https://github.com/Ferlab-Ste-Justine/terraform-cloudinit-templates.git//fluent-bit?ref=v0.65.0"
 
   install_dependencies = true
   package_manager      = "dnf"
   fluentbit_rpm_url    = var.fluent_bit.rpm_url
-  state_dir            = "/opt/starrocks/fe/log/fluent-bit"
+  log_files_state_dir  = "/opt/starrocks/fe/log/fluent-bit"
   fluentbit = {
     inputs = {
       systemd_services = [{ tag = "starrocks-fe-service", service = "starrocks.service" }]
@@ -159,12 +159,12 @@ module "fe_fluent_bit_cloudinit" {
 }
 
 module "cn_fluent_bit_cloudinit" {
-  source = "git::https://github.com/Ferlab-Ste-Justine/terraform-cloudinit-templates.git//fluent-bit?ref=v0.64.0"
+  source = "git::https://github.com/Ferlab-Ste-Justine/terraform-cloudinit-templates.git//fluent-bit?ref=v0.65.0"
 
   install_dependencies = true
   package_manager      = "dnf"
   fluentbit_rpm_url    = var.fluent_bit.rpm_url
-  state_dir            = "/opt/starrocks/be/log/fluent-bit"
+  log_files_state_dir  = "/opt/starrocks/be/log/fluent-bit"
   fluentbit = {
     inputs = {
       systemd_services = [{ tag = "starrocks-cn-service", service = "starrocks.service" }]
