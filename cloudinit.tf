@@ -1,4 +1,4 @@
-module "leader_secrets" {
+module "root_secret" {
   source = "git::https://github.com/Ferlab-Ste-Justine/terraform-cloudinit-templates.git//aws-secret-manager?ref=v0.58.0"
 
   region = var.region
@@ -12,7 +12,7 @@ module "leader_secrets" {
 }
 
 module "fe_cloudinit" {
-  source   = "git::https://github.com/Ferlab-Ste-Justine/terraform-cloudinit-templates.git//starrocks?ref=v0.63.0"
+  source   = "git::https://github.com/Ferlab-Ste-Justine/terraform-cloudinit-templates.git//starrocks?ref=v0.66.0"
   for_each = local.fe_nodes
 
   dependencies         = merge(local.dependencies, { starrocks_tar_url = local.starrocks_node_tar_urls[each.key] })
@@ -26,7 +26,7 @@ module "fe_cloudinit" {
       enabled           = each.value.is_leader
       fe_follower_fqdns = each.value.is_leader ? local.fe_follower_fqdns : []
       be_fqdns          = []
-      cn_fqdns          = each.value.is_leader ? local.cn_fqdns : []
+      cn_fqdns          = each.value.is_leader && !var.cn_auto_join ? local.cn_fqdns : []
       root_password     = each.value.is_leader ? local.leader_root_password : local.nonleader_root_password
       users             = []
     }
@@ -72,7 +72,7 @@ module "fe_security_reverse_proxy_cloudinit" {
 }
 
 module "cn_cloudinit" {
-  source   = "git::https://github.com/Ferlab-Ste-Justine/terraform-cloudinit-templates.git//starrocks?ref=v0.63.0"
+  source   = "git::https://github.com/Ferlab-Ste-Justine/terraform-cloudinit-templates.git//starrocks?ref=v0.66.0"
   for_each = local.cn_nodes
 
   dependencies         = merge(local.dependencies, { starrocks_tar_url = local.starrocks_node_tar_urls[each.key] })
@@ -101,6 +101,12 @@ module "cn_cloudinit" {
     storage_root_path = "/opt/starrocks/storage"
     mem_limit         = each.value.mem_limit
     priority_networks = var.network.vpc_cidr
+  }
+
+  auto_join = {
+    enabled       = var.cn_auto_join
+    seed_hosts    = values(local.fe_fqdns)
+    root_password = { shell_source = "/opt/starrocks-secrets.env" }
   }
 }
 
@@ -197,7 +203,7 @@ data "cloudinit_config" "fe" {
   }
 
   dynamic "part" {
-    for_each = each.value.is_leader ? [module.leader_secrets.configuration] : []
+    for_each = each.value.is_leader ? [module.root_secret.configuration] : []
     content {
       content_type = "text/cloud-config"
       content      = part.value
@@ -240,6 +246,14 @@ data "cloudinit_config" "cn" {
   part {
     content_type = "text/cloud-config"
     content      = module.cn_data_volumes[each.key].configuration
+  }
+
+  dynamic "part" {
+    for_each = var.cn_auto_join ? [module.root_secret.configuration] : []
+    content {
+      content_type = "text/cloud-config"
+      content      = part.value
+    }
   }
 
   dynamic "part" {

@@ -105,6 +105,13 @@ that volume (`<log dir>/fluent-bit`) so a reprovisioned node resumes where it le
 replaying every file. Its journal cursor stays on the root volume with the journal it points to.
 StarRocks keeps the directory bounded by its own rotation.
 
+`cn_auto_join` (default `true`) makes every compute node register itself in the cluster when its
+service starts (`ALTER SYSTEM ADD COMPUTE NODE`, idempotent, through any established frontend) and
+leave it when the service stops, so adding or removing an entry in `compute_nodes` needs no manual
+SQL. The node reads the root password at run time through the Secrets Manager shell source and
+needs the mysql client, both provided here. With it on, the initial leader no longer registers the
+compute nodes itself.
+
 ## Per-node declarative config
 
 Each node is one entry in `frontends` / `compute_nodes`, keyed by node id (`fe-1`, `cn-2`, ...).

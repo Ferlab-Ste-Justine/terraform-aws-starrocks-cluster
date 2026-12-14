@@ -54,8 +54,8 @@ locals {
 
   dependencies = {
     packages = {
-      common   = ["java-17-amazon-corretto-devel"]
-      frontend = ["mariadb105"]
+      common   = ["java-17-amazon-corretto-devel", "mariadb105"]
+      frontend = []
     }
     java_home = "/usr/lib/jvm/java-17-amazon-corretto.${var.starrocks.arch == "arm64" ? "aarch64" : "x86_64"}"
   }

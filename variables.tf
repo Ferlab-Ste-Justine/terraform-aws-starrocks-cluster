@@ -133,6 +133,12 @@ variable "compute_nodes" {
 }
 
 
+variable "cn_auto_join" {
+  description = "Compute nodes register themselves in the cluster when their service starts and leave it when it stops, so adding or removing a node needs no manual ALTER SYSTEM."
+  type        = bool
+  default     = true
+}
+
 variable "security_reverse_proxy" {
   description = "Security reverse proxy for select paths on 8030/8040 ports. Currently used only to expose metrics over tls without the other endpoints"
   type = object({
